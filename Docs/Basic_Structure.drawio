@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="a5I028q9azU3MarnLWzZ">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="240" width="200" x="160" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-7" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;" value="&lt;h1 style=&quot;margin-top: 0px;&quot;&gt;UI Layer&lt;/h1&gt;&lt;p&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Wardrobe Screen&lt;/li&gt;&lt;li&gt;Outfit Creator Screen&lt;/li&gt;&lt;li&gt;Add Clothing Screen&lt;/li&gt;&lt;li&gt;&lt;i&gt;Other Screens&lt;/i&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="120" width="180" x="170" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-8" edge="1" parent="1" style="endArrow=classic;startArrow=classic;html=1;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="259.5" y="210" as="sourcePoint" />
+            <mxPoint x="259.5" y="170" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="ViewModels" vertex="1">
+          <mxGeometry height="30" width="80" x="220" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-10" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;entryX=0;entryY=0.667;entryDx=0;entryDy=0;entryPerimeter=0;exitX=1.006;exitY=0.669;exitDx=0;exitDy=0;exitPerimeter=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="361.20000000000005" y="160.47999999999996" as="sourcePoint" />
+            <mxPoint x="480" y="160.00000000000006" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="240" width="200" x="480" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-13" parent="1" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;" value="&lt;h1 style=&quot;margin-top: 0px;&quot;&gt;Data Layer&lt;/h1&gt;&lt;p&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Clothing Repository&lt;/li&gt;&lt;li&gt;Outfit Repository&lt;/li&gt;&lt;li&gt;Weather Repository&lt;/li&gt;&lt;li&gt;&lt;i&gt;Other Repositories&lt;/i&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="120" width="180" x="490" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="iZogKaGJHYj0xPSLfyHE-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Room (Data Storage), APIs, etc" vertex="1">
+          <mxGeometry height="30" width="180" x="490" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="CuPxEDH3SSFyFpNWIvsa-2" edge="1" parent="1" style="endArrow=classic;startArrow=classic;html=1;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="579.5" y="210" as="sourcePoint" />
+            <mxPoint x="579.5" y="170" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
