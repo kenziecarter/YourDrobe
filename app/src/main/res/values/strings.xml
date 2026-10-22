@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">YourDrobe</string>
+
+    <!-- Screen Titles -->
+    <string name="title_login">Login</string>
+    <string name="title_home">Home</string>
+    <string name="title_wardrobe">My Wardrobe</string>
+    <string name="title_outfits">My Outfits</string>
+    <string name="title_creator">Outfit Creator</string>
+    <string name="title_settings">Settings</string>
 </resources>

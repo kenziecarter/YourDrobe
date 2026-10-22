@@ -7,6 +7,6 @@ import ca.unb.mobiledev.yourdrobe.R
 class OutfitsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_login)
+        setContentView(R.layout.activity_outfits)
     }
 }
