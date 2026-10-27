@@ -32,7 +32,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="YourDrobe"
+                    android:text="@string/app_name"
                     android:textSize="28sp"
                     android:gravity="center" />
 
@@ -40,7 +40,7 @@
                     android:id="@+id/weatherText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Fredericton\n12°C\nMostly Cloudy"
+                    android:text="@string/loading_weather"
                     android:textSize="22sp"
                     android:gravity="center"
                     android:layout_marginTop="20dp" />

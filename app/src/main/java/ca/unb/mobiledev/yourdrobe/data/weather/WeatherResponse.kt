@@ -28,3 +28,9 @@ data class DailyWeatherResponse(
     @SerializedName("wind_speed_10m_max")
     val maxWindSpeed: List<Double>
 )
+
+data class WeatherLocation(
+    val name: String,
+    val latitude: Double,
+    val longitude: Double
+)
