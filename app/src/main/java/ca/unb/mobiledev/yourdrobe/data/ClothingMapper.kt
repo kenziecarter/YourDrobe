@@ -1,0 +1,44 @@
+package ca.unb.mobiledev.yourdrobe.data
+
+import ca.unb.mobiledev.yourdrobe.data.entity.ClothingEntity
+import ca.unb.mobiledev.yourdrobe.model.ClothingCategory
+import ca.unb.mobiledev.yourdrobe.model.ClothingItem
+import ca.unb.mobiledev.yourdrobe.model.ClothingPattern
+import ca.unb.mobiledev.yourdrobe.model.ClothingType
+import ca.unb.mobiledev.yourdrobe.model.WarmthLevel
+import org.json.JSONArray
+
+fun ClothingItem.toEntity(): ClothingEntity {
+    return ClothingEntity(
+        id = id,
+        name = name,
+        category = category.name,
+        type = type.name,
+        colors = JSONArray(colors).toString(),
+        pattern = pattern.name,
+        warmth = warmth.name,
+        imageUri = imageUri,
+        isAvailable = isAvailable
+    )
+}
+
+fun ClothingEntity.toClothingItem(): ClothingItem {
+    val colorArray = JSONArray(colors)
+    val colorList = mutableListOf<String>()
+
+    for (i in 0 until colorArray.length()) {
+        colorList.add(colorArray.getString(i))
+    }
+
+    return ClothingItem(
+        id = id,
+        name = name,
+        category = ClothingCategory.valueOf(category),
+        type = ClothingType.valueOf(type),
+        colors = colorList,
+        pattern = ClothingPattern.valueOf(pattern),
+        warmth = WarmthLevel.valueOf(warmth),
+        imageUri = imageUri,
+        isAvailable = isAvailable
+    )
+}

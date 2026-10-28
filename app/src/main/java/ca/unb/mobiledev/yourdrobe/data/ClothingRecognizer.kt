@@ -21,14 +21,48 @@ import java.io.ByteArrayOutputStream
 class ClothingRecognizer {
 
     //What we ask Claude to do with the photo
+
     private val prompt = """
-        Identify the main clothing item  in this photo.
-         Give it a short name like "White Graphic t-shirt".
-         List its main colours using only: BLACK, WHITE, GREY, NAVY, BLUE, RED,
-        PINK, PURPLE, GREEN, YELLOW, ORANGE, BROWN, BEIGE. And its warmth: 
-         VERY_LIGHT = tank tops/shorts, LIGHT = t-shirts, MEDIUM = jeans/long sleeves,
-        WARM = sweaters/hoodies, VERY_WARM = winter coats.
-    """.trimIndent()
+    Identify the main clothing item in this photo.
+
+    Return all fields required by the RecognizedClothing model.
+
+    1. name: A short descriptive name, such as "White Graphic T-Shirt".
+
+    2. category: Choose exactly one:
+       TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY.
+
+    3. type: Choose the closest matching value:
+       T_SHIRT, LONG_SLEEVE, SWEATER, HOODIE, BLOUSE,
+       JEANS, SHORTS, LEGGINGS, SKIRT, TROUSERS,
+       CASUAL_DRESS, FORMAL_DRESS, LIGHT_JACKET,
+       WINTER_COAT, RAIN_JACKET, SNEAKERS, BOOTS,
+       SANDALS, DRESS_SHOES, HAT, SCARF, GLOVES, BAG.
+
+    4. colors: Return a list using only these values:
+       BLACK, WHITE, GREY, NAVY, BLUE, RED, PINK,
+       PURPLE, GREEN, YELLOW, ORANGE, BROWN, BEIGE.
+
+    5. pattern: Choose exactly one:
+       SOLID, STRIPED, FLORAL, PLAID, POLKA_DOT,
+       GRAPHIC, OTHER.
+
+    6. warmth: Choose exactly one:
+       VERY_LIGHT, LIGHT, MEDIUM, WARM, VERY_WARM.
+
+    Warmth guidelines:
+    VERY_LIGHT = tank tops or shorts.
+    LIGHT = t-shirts or other light garments.
+    MEDIUM = jeans or long-sleeved clothing.
+    WARM = sweaters or hoodies.
+    VERY_WARM = winter coats.
+
+    Identify the main visible garment, not the background.
+    Choose the closest matching enum values.
+    Do not invent a brand or claim an exact product identity
+    when it cannot be determined from the image.
+""".trimIndent()
+
 
     //Connecting Claude using API key from local.properties
     private val client =
@@ -52,7 +86,7 @@ class ClothingRecognizer {
         //Building request to Claude and making sure output fits Recognized Clothing.
         val request = MessageCreateParams.builder().model("claude-opus-5-5").maxTokens(4096L)
             .outputConfig(RecognizedClothing::class.java)
-            .addUserMessageOfBlockParams(listOf(image, instructions)).build()
+            .addUserMessageOfContentBlockParams(listOf(image, instructions)).build()
 
         //Send to Claude and wait for response
         val response = client.messages().create(request)
@@ -63,9 +97,11 @@ class ClothingRecognizer {
         }
 
         //Get Claude's answer
-        val answer = response.content().firstNotNullOf { it.text().orElse(null) }.text()
+        val recognizedClothing = response.content()
+            .firstNotNullOf { it.text().orElse(null) }
+            .text()
 
-        answer//What recognize returns (RecognizeClothing object)
+        recognizedClothing
 
     }
    //Makes photo smaller and turns it to text for it to be able to be sent to claude.
