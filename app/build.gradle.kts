@@ -65,4 +65,7 @@ dependencies {
     implementation(libs.anthropic.java)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.anthropic:anthropic-java:2.34.0")
 }
