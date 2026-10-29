@@ -11,12 +11,59 @@ import ca.unb.mobiledev.yourdrobe.ui.wardrobe.WardrobeActivity
 import ca.unb.mobiledev.yourdrobe.ui.outfits.OutfitsActivity
 import ca.unb.mobiledev.yourdrobe.ui.creator.CreatorActivity
 import ca.unb.mobiledev.yourdrobe.ui.settings.SettingsActivity
+import android.util.Log
+import androidx.lifecycle.lifecycleScope
+import ca.unb.mobiledev.yourdrobe.data.weather.WeatherRepository
+import kotlinx.coroutines.launch
+import android.widget.TextView
+import ca.unb.mobiledev.yourdrobe.data.weather.WeatherLocation
 
 class MainActivity : AppCompatActivity() {
+
+    private val weatherRepository = WeatherRepository()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+
+        val weatherText = findViewById<TextView>(R.id.weatherText)
+
+        lifecycleScope.launch {
+            try {
+                val location = WeatherLocation(
+                    name = "Fredericton",
+                    latitude = 45.9636,
+                    longitude = -66.6431
+                )
+
+                val weather = weatherRepository.getWeather(
+                    latitude = location.latitude,
+                    longitude = location.longitude
+                )
+
+                weatherText.text = getString(
+                    R.string.weather_display,
+                    location.name,
+                    weather.currentTemperature.toString(),
+                    weather.condition.toString(),
+                    weather.maxTemperature.toString(),
+                    weather.minTemperature.toString(),
+                    weather.precipitationProbability
+                )
+
+                Log.d("WeatherAPI", "Current temperature: ${weather.currentTemperature}")
+                Log.d("WeatherAPI", "Minimum temperature: ${weather.minTemperature}")
+                Log.d("WeatherAPI", "Maximum temperature: ${weather.maxTemperature}")
+                Log.d("WeatherAPI", "Condition: ${weather.condition}")
+                Log.d("WeatherAPI", "Precipitation probability: ${weather.precipitationProbability}%")
+                Log.d("WeatherAPI", "Maximum wind speed: ${weather.maxWindSpeed} km/h")
+
+            } catch (e: Exception) {
+                Log.e("WeatherAPI", "Failed to retrieve weather", e)
+                weatherText.setText(R.string.weather_unavailable)
+            }
+        }
 
         val wardrobeButton = findViewById<Button>(R.id.wardrobeButton)
         val outfitsButton = findViewById<Button>(R.id.outfitsButton)
@@ -51,4 +98,5 @@ class MainActivity : AppCompatActivity() {
         }
 
     }
+
 }

@@ -8,4 +8,10 @@
     <string name="title_outfits">My Outfits</string>
     <string name="title_creator">Outfit Creator</string>
     <string name="title_settings">Settings</string>
+
+    <!-- Home Screen -->
+    <string name="loading_weather">Loading Weather…</string>
+    <string name="weather_display">%1$s\n%2$s°C\n%3$s\nHigh: %4$s°C\nLow: %5$s°C\nRain: %6$d%%</string>
+    <string name="weather_unavailable">Weather unavailable</string>
+
 </resources>
