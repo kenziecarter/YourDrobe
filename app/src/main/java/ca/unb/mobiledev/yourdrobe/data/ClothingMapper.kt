@@ -14,7 +14,7 @@ fun ClothingItem.toEntity(): ClothingEntity {
         name = name,
         category = category.name,
         type = type.name,
-        colors = JSONArray(colors).toString(),
+        colours = JSONArray(colours).toString(),
         pattern = pattern.name,
         warmth = warmth.name,
         imageUri = imageUri,
@@ -23,11 +23,11 @@ fun ClothingItem.toEntity(): ClothingEntity {
 }
 
 fun ClothingEntity.toClothingItem(): ClothingItem {
-    val colorArray = JSONArray(colors)
-    val colorList = mutableListOf<String>()
+    val colourArray = JSONArray(colours)
+    val colourList = mutableListOf<String>()
 
-    for (i in 0 until colorArray.length()) {
-        colorList.add(colorArray.getString(i))
+    for (i in 0 until colourArray.length()) {
+        colourList.add(colourArray.getString(i))
     }
 
     return ClothingItem(
@@ -35,7 +35,7 @@ fun ClothingEntity.toClothingItem(): ClothingItem {
         name = name,
         category = ClothingCategory.valueOf(category),
         type = ClothingType.valueOf(type),
-        colors = colorList,
+        colours = colourList,
         pattern = ClothingPattern.valueOf(pattern),
         warmth = WarmthLevel.valueOf(warmth),
         imageUri = imageUri,

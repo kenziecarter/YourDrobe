@@ -68,10 +68,10 @@
             android:layout_height="wrap_content" />
 
         <EditText
-            android:id="@+id/colorsInput"
+            android:id="@+id/coloursInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Colors, separated by commas (e.g. Blue, White)"
+            android:hint="Colours, separated by commas (e.g. Blue, White)"
             android:inputType="textCapSentences"
             android:singleLine="true"
             android:layout_marginTop="12dp" />

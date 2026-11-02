@@ -8,7 +8,7 @@ data class RecognizedClothing(
     val name: String,
     val category: ClothingCategory,
     val type: ClothingType,
-    val colors: List<String>,
+    val colours: List<String>,
     val pattern: ClothingPattern,
     val warmth: WarmthLevel
 )

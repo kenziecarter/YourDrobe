@@ -11,7 +11,7 @@ data class ClothingEntity(
     val name: String,
     val category: String,
     val type: String,
-    val colors: String,
+    val colours: String,
     val pattern: String,
     val warmth: String,
     val imageUri: String,
