@@ -35,7 +35,7 @@ class CreatorActivity : AppCompatActivity() {
 
     private lateinit var clothingImagePreview: ImageView
     private lateinit var nameInput: EditText
-    private lateinit var colorsInput: EditText
+    private lateinit var coloursInput: EditText
     private lateinit var categorySpinner: Spinner
     private lateinit var typeSpinner: Spinner
     private lateinit var patternSpinner: Spinner
@@ -72,7 +72,7 @@ class CreatorActivity : AppCompatActivity() {
             clothingImagePreview.setImageBitmap(bitmap)
             clothingImagePreview.visibility = ImageView.VISIBLE
 
-            //recognizeClothing(bitmap)
+            recognizeClothing(bitmap);
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +81,7 @@ class CreatorActivity : AppCompatActivity() {
 
         clothingImagePreview = findViewById(R.id.clothingImagePreview)
         nameInput = findViewById(R.id.nameInput)
-        colorsInput = findViewById(R.id.colorsInput)
+        coloursInput = findViewById(R.id.coloursInput)
         categorySpinner = findViewById(R.id.categorySpinner)
         typeSpinner = findViewById(R.id.typeSpinner)
         patternSpinner = findViewById(R.id.patternSpinner)
@@ -188,7 +188,10 @@ class CreatorActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
 
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Print the full error to Logcat so we can see exactly what went wrong
+                android.util.Log.e("ClaudeTest", "Recognition failed", e)
+
                 Toast.makeText(
                     this@CreatorActivity,
                     "Could not identify clothing: " +
@@ -205,7 +208,7 @@ class CreatorActivity : AppCompatActivity() {
 
     private fun fillForm(item: RecognizedClothing) {
         nameInput.setText(item.name)
-        colorsInput.setText(item.colors.joinToString(", "))
+        coloursInput.setText(item.colours.joinToString(", "))
 
         categorySpinner.setSelection(item.category.ordinal)
         typeSpinner.setSelection(item.type.ordinal)
@@ -231,7 +234,7 @@ class CreatorActivity : AppCompatActivity() {
             return
         }
 
-        val colors = colorsInput.text.toString()
+        val colours = coloursInput.text.toString()
             .split(",")
             .map { it.trim().uppercase() }
             .filter { it.isNotBlank() }
@@ -245,7 +248,7 @@ class CreatorActivity : AppCompatActivity() {
             type = ClothingType.valueOf(
                 typeSpinner.selectedItem.toString()
             ),
-            colors = colors,
+            colours = colours,
             pattern = ClothingPattern.valueOf(
                 patternSpinner.selectedItem.toString()
             ),

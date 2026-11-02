@@ -5,7 +5,7 @@ class ClothingItem (
     val name: String,
     val category: ClothingCategory,
     val type: ClothingType,
-    val colors: List<String>,
+    val colours: List<String>,
     val pattern: ClothingPattern,
     val warmth: WarmthLevel,
     val imageUri: String,
@@ -22,11 +22,15 @@ enum class ClothingCategory {
 }
 
 enum class ClothingType {
+    TANK_TOP,
     T_SHIRT,
     LONG_SLEEVE,
     SWEATER,
     HOODIE,
+    BUTTON_UP_SHIRT,
     BLOUSE,
+    CARDIGAN,
+    SWEATPANTS,
     JEANS,
     SHORTS,
     LEGGINGS,
@@ -63,4 +67,23 @@ enum class WarmthLevel {
     MEDIUM,
     WARM,
     VERY_WARM
+}
+
+enum class ClothingColour {
+    BLACK,
+    WHITE,
+    GREY,
+    NAVY,
+    BLUE,
+    RED,
+    PINK,
+    PURPLE,
+    GREEN,
+    YELLOW,
+    ORANGE,
+    BROWN,
+    BEIGE,
+    BURGUNDY,
+    OLIVE,
+    CREAM
 }
