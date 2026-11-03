@@ -6,6 +6,7 @@ class ClothingItem (
     val category: ClothingCategory,
     val type: ClothingType,
     val colours: List<String>,
+    //val colours: List<ClothingColour>,
     val pattern: ClothingPattern,
     val warmth: WarmthLevel,
     val imageUri: String,
