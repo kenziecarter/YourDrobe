@@ -12,13 +12,13 @@ class ClothingItem (
     val isAvailable: Boolean = true
 )
 
-enum class ClothingCategory {
-    TOP,
-    BOTTOM,
-    DRESS,
-    OUTERWEAR,
-    SHOES,
-    ACCESSORY
+enum class ClothingCategory(val displayName: String) {
+    TOP("Tops"),
+    BOTTOM("Bottoms"),
+    DRESS("Dresses"),
+    OUTERWEAR("Outerwear"),
+    SHOES("Shoes"),
+    ACCESSORY("Accessories")
 }
 
 enum class ClothingType {
