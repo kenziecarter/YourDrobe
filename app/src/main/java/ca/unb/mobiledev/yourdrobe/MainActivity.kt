@@ -10,7 +10,6 @@ import android.content.Intent
 import ca.unb.mobiledev.yourdrobe.ui.wardrobe.WardrobeActivity
 import ca.unb.mobiledev.yourdrobe.ui.outfits.OutfitsActivity
 import ca.unb.mobiledev.yourdrobe.ui.creator.CreatorActivity
-import ca.unb.mobiledev.yourdrobe.ui.settings.SettingsActivity
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
 import ca.unb.mobiledev.yourdrobe.data.weather.WeatherRepository
@@ -68,7 +67,6 @@ class MainActivity : AppCompatActivity() {
         val wardrobeButton = findViewById<Button>(R.id.wardrobeButton)
         val outfitsButton = findViewById<Button>(R.id.outfitsButton)
         val creatorButton = findViewById<Button>(R.id.creatorButton)
-        val settingsButton = findViewById<Button>(R.id.settingsButton)
         val viewOutfitButton = findViewById<Button>(R.id.viewOutfitButton)
 
         wardrobeButton.setOnClickListener {
@@ -81,10 +79,6 @@ class MainActivity : AppCompatActivity() {
 
         creatorButton.setOnClickListener {
             startActivity(Intent(this, CreatorActivity::class.java))
-        }
-
-        settingsButton.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
         }
 
         viewOutfitButton.setOnClickListener{
