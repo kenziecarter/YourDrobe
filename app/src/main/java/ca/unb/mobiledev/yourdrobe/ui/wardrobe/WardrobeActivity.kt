@@ -17,6 +17,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import ca.unb.mobiledev.yourdrobe.model.ClothingCategory
+import android.app.AlertDialog
+import android.widget.Button
+import android.widget.Toast
+import android.content.Intent
+import ca.unb.mobiledev.yourdrobe.ui.creator.CreatorActivity
 
 class WardrobeActivity : AppCompatActivity() {
 
@@ -30,6 +35,9 @@ class WardrobeActivity : AppCompatActivity() {
         wardrobeItemsContainer = findViewById(R.id.wardrobeItemsContainer)
         emptyWardrobeMessage = findViewById(R.id.emptyWardrobeMessage)
 
+    }
+    override fun onResume() {
+        super.onResume()
         loadClothingItems()
     }
 
@@ -60,7 +68,7 @@ class WardrobeActivity : AppCompatActivity() {
                         }
                         //Creating heading for category
                         val categoryText = TextView(this@WardrobeActivity).apply {
-                            text =  "▸ ${category.displayName} (${itemsInCategory.size})"
+                            text = "▸ ${category.displayName} (${itemsInCategory.size})"
                             textSize = 22f
                             setPadding(0, 32, 0, 8)
                         }
@@ -69,11 +77,12 @@ class WardrobeActivity : AppCompatActivity() {
                         categoryText.setOnClickListener {
                             if (sectionContent.visibility == View.GONE) {
                                 sectionContent.visibility = View.VISIBLE
-                                categoryText.text = "▾ ${category.displayName} (${itemsInCategory.size})"
-                            }
-                            else {
+                                categoryText.text =
+                                    "▾ ${category.displayName} (${itemsInCategory.size})"
+                            } else {
                                 sectionContent.visibility = View.GONE
-                                "▸ ${category.displayName} (${itemsInCategory.size})"
+                                categoryText.text =
+                                    "▸ ${category.displayName} (${itemsInCategory.size})"
                             }
                         }
                         //No items in category
@@ -86,9 +95,8 @@ class WardrobeActivity : AppCompatActivity() {
                             }
                             sectionContent.addView(emptyText)
 
-                        }
-                        else {
-                           //Adding each item to its category
+                        } else {
+                            //Adding each item to its category
                             for (item in itemsInCategory) {
                                 sectionContent.addView(createItemView(item))
                             }
@@ -106,7 +114,8 @@ class WardrobeActivity : AppCompatActivity() {
         }
     }
 
-    private fun createItemView(item: ClothingItem) : View {
+
+    private fun createItemView(item: ClothingItem): View {
         // Create a container for each clothing item.
         val itemLayout = LinearLayout(this@WardrobeActivity).apply {
             orientation = LinearLayout.VERTICAL
@@ -130,8 +139,6 @@ class WardrobeActivity : AppCompatActivity() {
             contentDescription = item.name
         }
 
-
-
         // Load the saved photo from its file path.
         val imageFile = File(item.imageUri)
 
@@ -143,16 +150,100 @@ class WardrobeActivity : AppCompatActivity() {
             )
         }
 
-        // Create the clothing name underneath the photo.
+        // Create the clothing name.
         val itemText = TextView(this@WardrobeActivity).apply {
             text = item.name
             textSize = 18f
-            setPadding(0, 8, 0, 0)
+            setPadding(0, 8, 0, 8)
         }
 
+        // Create the Delete button.
+        val deleteButton = Button(this@WardrobeActivity).apply {
+            text = "Delete"
+
+            setOnClickListener {
+                AlertDialog.Builder(this@WardrobeActivity)
+                    .setTitle("Delete clothing item?")
+                    .setMessage(
+                        "Are you sure you want to remove ${item.name} from your wardrobe?"
+                    )
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete") { _, _ ->
+                        deleteClothingItem(item)
+                    }
+                    .show()
+            }
+        }
+
+        // Create the Edit button.
+        val editButton = Button(this@WardrobeActivity).apply {
+            text = "Edit"
+
+            setOnClickListener {
+                val intent = Intent(
+                    this@WardrobeActivity,
+                    CreatorActivity::class.java
+                )
+
+                intent.putExtra("clothing_item_id", item.id)
+
+                startActivity(intent)
+            }
+        }
+
+        // Add everything to the clothing item container.
         itemLayout.addView(clothingImage)
         itemLayout.addView(itemText)
+        itemLayout.addView(editButton)
+        itemLayout.addView(deleteButton)
 
-        return itemLayout;
+        return itemLayout
+    }
+
+
+    private fun deleteClothingItem(item: ClothingItem) {
+        lifecycleScope.launch {
+            try {
+                // Delete the item from the Room database.
+                withContext(Dispatchers.IO) {
+                    ClothingRepositoryProvider
+                        .getRepository(applicationContext)
+                        .delete(item)
+                }
+
+                // Delete the associated image file.
+                withContext(Dispatchers.IO) {
+                    val imageFile = File(item.imageUri)
+
+                    if (imageFile.exists()) {
+                        val deleted = imageFile.delete()
+
+                        if (!deleted) {
+                            android.util.Log.w(
+                                "WardrobeActivity",
+                                "Could not delete image file: ${item.imageUri}"
+                            )
+                        }
+                    }
+                }
+
+                // Notify the user.
+                Toast.makeText(
+                    this@WardrobeActivity,
+                    "${item.name} deleted from your wardrobe",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                // Refresh the wardrobe.
+                loadClothingItems()
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@WardrobeActivity,
+                    "Could not delete item: ${e.localizedMessage}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 }
