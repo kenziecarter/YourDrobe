@@ -25,7 +25,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
         //Adds  API key to BuildConfig class so code across system can use the key as BuildConfig.ANTHROPIC_API_KEY
         buildConfigField(
             "String",
