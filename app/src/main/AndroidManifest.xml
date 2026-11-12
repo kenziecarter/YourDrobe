@@ -55,6 +55,14 @@
 
         </provider>
 
+        <activity
+            android:name=".ui.outfits.outfitcreator.OutfitClothingSelectionActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.outfits.outfitcreator.OutfitCreatorActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
