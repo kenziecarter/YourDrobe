@@ -5,7 +5,6 @@ import ca.unb.mobiledev.yourdrobe.data.entity.OutfitClothingCrossRef
 import ca.unb.mobiledev.yourdrobe.data.entity.OutfitEntity
 import ca.unb.mobiledev.yourdrobe.model.Outfit
 
-//import ca.unb.mobiledev.yourdrobe.model.Outfit
 
 class OutfitRepository(
     private val outfitDao: OutfitDao

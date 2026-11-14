@@ -27,6 +27,15 @@ class OutfitClothingSelectionActivity : AppCompatActivity() {
     private lateinit var emptyWardrobeMessage: TextView
     private val selectedClothingIds = mutableSetOf<String>()
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+
+        outState.putStringArrayList(
+            "selected_clothing_ids",
+            ArrayList(selectedClothingIds)
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -35,9 +44,19 @@ class OutfitClothingSelectionActivity : AppCompatActivity() {
         wardrobeItemsContainer = findViewById(R.id.wardrobeItemsContainer)
         emptyWardrobeMessage = findViewById(R.id.emptyWardrobeMessage)
 
+        val restoredIds = if (savedInstanceState != null) {
+            savedInstanceState.getStringArrayList("selected_clothing_ids")
+        } else {
+            intent.getStringArrayListExtra("selected_clothing_ids")
+        }
+
+        selectedClothingIds.clear()
+        selectedClothingIds.addAll(restoredIds ?: emptyList())
+
         val doneButton = findViewById<Button>(R.id.doneButton)
 
         doneButton.setOnClickListener {
+
             if (selectedClothingIds.isEmpty()) {
                 Toast.makeText(
                     this,
@@ -47,15 +66,24 @@ class OutfitClothingSelectionActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val intent = Intent(this, OutfitCreatorActivity::class.java)
+            val resultIntent = Intent().apply {
+                putStringArrayListExtra(
+                    "selected_clothing_ids",
+                    ArrayList(selectedClothingIds)
+                )
+            }
 
-            intent.putStringArrayListExtra(
-                "selected_clothing_ids",
-                ArrayList(selectedClothingIds)
-            )
-
-            startActivity(intent)
-            finish()
+            if (intent.getBooleanExtra("editing_selection", false)) {
+                setResult(RESULT_OK, resultIntent)
+                finish()
+            } else {
+                resultIntent.setClass(
+                    this,
+                    OutfitCreatorActivity::class.java
+                )
+                startActivity(resultIntent)
+                finish()
+            }
         }
 
         updateDoneButton()
@@ -114,20 +142,17 @@ class OutfitClothingSelectionActivity : AppCompatActivity() {
 
             val itemsInCategory = itemsByCategory[category] ?: emptyList()
 
-            // Container for the clothing items in this category
             val sectionContent = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = View.GONE
             }
 
-            // Category heading
             val categoryText = TextView(this).apply {
                 text = "▸ ${category.displayName} (${itemsInCategory.size})"
                 textSize = 22f
                 setPadding(0, 32, 0, 8)
             }
 
-            // Expand or collapse when the heading is tapped
             categoryText.setOnClickListener {
                 if (sectionContent.visibility == View.GONE) {
                     sectionContent.visibility = View.VISIBLE
@@ -185,7 +210,6 @@ class OutfitClothingSelectionActivity : AppCompatActivity() {
             contentDescription = item.name
         }
 
-        // Load the saved clothing photo
         val imageFile = File(item.imageUri)
 
         if (imageFile.exists()) {
