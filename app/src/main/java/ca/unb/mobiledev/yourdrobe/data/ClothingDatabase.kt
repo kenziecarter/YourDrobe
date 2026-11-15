@@ -4,17 +4,19 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import ca.unb.mobiledev.yourdrobe.data.dao.ClothingDao
-import ca.unb.mobiledev.yourdrobe.data.entity.ClothingEntity
+import ca.unb.mobiledev.yourdrobe.data.dao.*
+import ca.unb.mobiledev.yourdrobe.data.entity.*
 
 @Database(
-    entities = [ClothingEntity::class],
-    version = 1,
+    entities = [ClothingEntity::class, OutfitEntity::class, OutfitClothingCrossRef::class],
+    version = 2,
     exportSchema = false
 )
 abstract class ClothingDatabase : RoomDatabase() {
 
     abstract fun clothingDao(): ClothingDao
+
+    abstract fun outfitDao(): OutfitDao
 
     companion object {
         @Volatile
