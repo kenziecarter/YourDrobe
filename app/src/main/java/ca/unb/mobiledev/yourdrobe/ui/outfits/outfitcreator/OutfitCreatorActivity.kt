@@ -1,39 +1,54 @@
+
 package ca.unb.mobiledev.yourdrobe.ui.outfits.outfitcreator
 
-import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
-import ca.unb.mobiledev.yourdrobe.R
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.activity.result.contract.ActivityResultContracts
+import ca.unb.mobiledev.yourdrobe.R
+import ca.unb.mobiledev.yourdrobe.data.ClothingDatabase
 import ca.unb.mobiledev.yourdrobe.data.ClothingRepositoryProvider
+import ca.unb.mobiledev.yourdrobe.data.OutfitRepository
 import ca.unb.mobiledev.yourdrobe.model.ClothingItem
+import ca.unb.mobiledev.yourdrobe.model.Outfit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import android.widget.Button
-import android.widget.EditText
-import ca.unb.mobiledev.yourdrobe.data.ClothingDatabase
-import ca.unb.mobiledev.yourdrobe.data.OutfitRepository
-import ca.unb.mobiledev.yourdrobe.model.Outfit
 import java.util.UUID
-import android.content.Intent
-import androidx.activity.result.contract.ActivityResultContracts
 
 class OutfitCreatorActivity : AppCompatActivity() {
 
     private val selectedClothingIds = mutableSetOf<String>()
+
     private lateinit var selectedClothingContainer: LinearLayout
     private lateinit var outfitNameInput: EditText
     private lateinit var saveOutfitButton: Button
+
     private var editingOutfitId: String? = null
     private var editingOutfitIsFavorite = false
+
+    // Reuse existing YourDrobe colour resources.
+    private val primaryColor get() = getColor(R.color.primary)
+    private val accentColor get() = getColor(R.color.accent)
+    private val surfaceColor get() = getColor(R.color.surface)
+    private val textPrimaryColor get() = getColor(R.color.text_primary)
+    private val textSecondaryColor get() = getColor(R.color.text_secondary)
+    private val dividerColor get() = getColor(R.color.divider)
 
     private val clothingSelectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -73,14 +88,28 @@ class OutfitCreatorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContentView(R.layout.activity_outfit_creator)
 
-        selectedClothingContainer = findViewById(R.id.selectedClothingContainer)
+        selectedClothingContainer =
+            findViewById(R.id.selectedClothingContainer)
 
-        val receivedIds = intent.getStringArrayListExtra("selected_clothing_ids")
+        val receivedIds =
+            intent.getStringArrayListExtra("selected_clothing_ids")
 
         outfitNameInput = findViewById(R.id.outfitNameInput)
         saveOutfitButton = findViewById(R.id.saveOutfitButton)
+
+        editingOutfitId = intent.getStringExtra("outfit_id")
+
+        // Apply the existing theme colours.
+        window.statusBarColor = getColor(R.color.background)
+        window.navigationBarColor = getColor(R.color.background)
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        styleScreen()
 
         saveOutfitButton.setOnClickListener {
             saveOutfit()
@@ -105,8 +134,6 @@ class OutfitCreatorActivity : AppCompatActivity() {
             clothingSelectionLauncher.launch(intent)
         }
 
-        editingOutfitId = intent.getStringExtra("outfit_id")
-
         if (savedInstanceState != null) {
             val savedIds = savedInstanceState
                 .getStringArrayList("selected_clothing_ids")
@@ -126,6 +153,7 @@ class OutfitCreatorActivity : AppCompatActivity() {
             loadSelectedClothing()
 
         } else if (editingOutfitId != null) {
+            findViewById<TextView>(R.id.screenTitle).text = "Edit Outfit"
             loadExistingOutfit()
 
         } else {
@@ -135,17 +163,66 @@ class OutfitCreatorActivity : AppCompatActivity() {
 
             loadSelectedClothing()
         }
+    }
 
+    private fun styleScreen() {
+        val screenTitle = findViewById<TextView>(R.id.screenTitle)
+        val selectedClothingTitle =
+            findViewById<TextView>(R.id.selectedClothingTitle)
+
+        screenTitle.setTextColor(primaryColor)
+        screenTitle.textSize = 25f
+        screenTitle.typeface = Typeface.DEFAULT_BOLD
+
+        selectedClothingTitle.setTextColor(textPrimaryColor)
+        selectedClothingTitle.textSize = 19f
+        selectedClothingTitle.typeface = Typeface.DEFAULT_BOLD
+
+        outfitNameInput.setTextColor(textPrimaryColor)
+        outfitNameInput.setHintTextColor(textSecondaryColor)
+        outfitNameInput.backgroundTintList =
+            ColorStateList.valueOf(primaryColor)
+
+        styleButton(saveOutfitButton, primaryColor, Color.WHITE)
+
+        val addMoreClothingButton =
+            findViewById<Button>(R.id.addMoreClothingButton)
+
+        styleButton(
+            addMoreClothingButton,
+            accentColor,
+            primaryColor
+        )
+    }
+
+    private fun styleButton(
+        button: Button,
+        backgroundColor: Int,
+        textColor: Int
+    ) {
+        button.backgroundTintList =
+            ColorStateList.valueOf(backgroundColor)
+
+        button.setTextColor(textColor)
+        button.textSize = 15f
+        button.typeface = Typeface.DEFAULT_BOLD
+        button.isAllCaps = false
+        button.elevation = dp(2).toFloat()
     }
 
     private fun loadExistingOutfit() {
         lifecycleScope.launch {
             try {
                 val outfit = withContext(Dispatchers.IO) {
-                    val database = ClothingDatabase.getDatabase(applicationContext)
-                    val repository = OutfitRepository(database.outfitDao())
+                    val database =
+                        ClothingDatabase.getDatabase(applicationContext)
 
-                    repository.getAll().find { it.id == editingOutfitId }
+                    val repository =
+                        OutfitRepository(database.outfitDao())
+
+                    repository.getAll().find {
+                        it.id == editingOutfitId
+                    }
                 }
 
                 if (outfit == null) {
@@ -211,22 +288,46 @@ class OutfitCreatorActivity : AppCompatActivity() {
 
         val itemLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 12, 0, 20)
+
+            setPadding(
+                dp(12),
+                dp(12),
+                dp(12),
+                dp(12)
+            )
 
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(14)
+            }
+
+            background = createRoundedBackground(
+                surfaceColor,
+                dp(16),
+                dividerColor,
+                dp(1)
             )
+
+            elevation = dp(2).toFloat()
         }
 
         val clothingImage = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                (resources.displayMetrics.density * 220).toInt()
+                dp(220)
             )
 
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = item.name
+
+            background = createRoundedBackground(
+                accentColor,
+                dp(12)
+            )
+
+            clipToOutline = true
         }
 
         val imageFile = File(item.imageUri)
@@ -241,8 +342,16 @@ class OutfitCreatorActivity : AppCompatActivity() {
 
         val itemName = TextView(this).apply {
             text = item.name
-            textSize = 18f
-            setPadding(0, 8, 0, 8)
+            textSize = 17f
+            setTextColor(textPrimaryColor)
+            typeface = Typeface.DEFAULT_BOLD
+
+            setPadding(
+                dp(4),
+                dp(12),
+                dp(4),
+                dp(8)
+            )
         }
 
         itemLayout.addView(clothingImage)
@@ -296,8 +405,11 @@ class OutfitCreatorActivity : AppCompatActivity() {
                         }
                     )
 
-                    val database = ClothingDatabase.getDatabase(applicationContext)
-                    val repository = OutfitRepository(database.outfitDao())
+                    val database =
+                        ClothingDatabase.getDatabase(applicationContext)
+
+                    val repository =
+                        OutfitRepository(database.outfitDao())
 
                     repository.insert(outfit)
                 }
@@ -320,5 +432,25 @@ class OutfitCreatorActivity : AppCompatActivity() {
                 saveOutfitButton.isEnabled = true
             }
         }
+    }
+
+    private fun createRoundedBackground(
+        fillColor: Int,
+        cornerRadius: Int,
+        strokeColor: Int? = null,
+        strokeWidth: Int = 0
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(fillColor)
+            this.cornerRadius = cornerRadius.toFloat()
+
+            if (strokeColor != null && strokeWidth > 0) {
+                setStroke(strokeWidth, strokeColor)
+            }
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
     }
 }
