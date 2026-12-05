@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- YourDrobe Brand Colours -->
+    <color name="primary">#6B3A7A</color>
+    <color name="accent">#DCC7E6</color>
+
+    <color name="background">#F7F6F8</color>
+    <color name="surface">#FFFFFF</color>
+
+    <!-- Text -->
+    <color name="text_primary">#1F1F23</color>
+    <color name="text_secondary">#6B6B72</color>
+
+    <color name="primary_light">#8C6099</color>
+    <color name="primary_dark">#512B5C</color>
+    <color name="divider">#EAE6EC</color>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
 </resources>

@@ -1,13 +1,14 @@
 package ca.unb.mobiledev.yourdrobe.ui.creator
 
-import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -22,12 +23,12 @@ import ca.unb.mobiledev.yourdrobe.model.ClothingPattern
 import ca.unb.mobiledev.yourdrobe.model.ClothingType
 import ca.unb.mobiledev.yourdrobe.model.RecognizedClothing
 import ca.unb.mobiledev.yourdrobe.model.WarmthLevel
+import ca.unb.mobiledev.yourdrobe.utils.ImageUtils
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.widget.TextView
 
 class CreatorActivity : AppCompatActivity() {
 
@@ -37,6 +38,7 @@ class CreatorActivity : AppCompatActivity() {
 
     private lateinit var screenTitle: TextView
     private lateinit var clothingImagePreview: ImageView
+    private lateinit var photoPlaceholder: LinearLayout
     private lateinit var nameInput: EditText
     private lateinit var coloursInput: EditText
     private lateinit var categorySpinner: Spinner
@@ -48,34 +50,54 @@ class CreatorActivity : AppCompatActivity() {
     private lateinit var saveButton: Button
 
     private val cameraLauncher =
-        registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        registerForActivityResult(
+            ActivityResultContracts.TakePicture()
+        ) { success ->
 
             val photoFile = currentPhotoFile
 
             if (!success || photoFile == null || !photoFile.exists()) {
+
+                // Restore the original photo if editing an existing item.
+                currentPhotoFile = existingItem?.let {
+                    File(it.imageUri)
+                }
+
                 Toast.makeText(
                     this,
                     "Photo was not captured. Please try again.",
                     Toast.LENGTH_SHORT
                 ).show()
+
                 return@registerForActivityResult
             }
 
-            val bitmap = BitmapFactory.decodeFile(photoFile.absolutePath)
+            lifecycleScope.launch {
 
-            if (bitmap == null) {
-                Toast.makeText(
-                    this,
-                    "Could not load the photo.",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@registerForActivityResult
+                val bitmap = withContext(Dispatchers.IO) {
+                    ImageUtils.decodeClothingImage(
+                        file = photoFile,
+                        requiredWidth = 1200,
+                        requiredHeight = 1200
+                    )
+                }
+
+                if (bitmap == null) {
+                    Toast.makeText(
+                        this@CreatorActivity,
+                        "Could not load the photo.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    return@launch
+                }
+
+                clothingImagePreview.setImageBitmap(bitmap)
+                clothingImagePreview.visibility = ImageView.VISIBLE
+                photoPlaceholder.visibility = LinearLayout.GONE
+
+                recognizeClothing(bitmap)
             }
-
-            clothingImagePreview.setImageBitmap(bitmap)
-            clothingImagePreview.visibility = ImageView.VISIBLE
-
-            recognizeClothing(bitmap);
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,25 +106,55 @@ class CreatorActivity : AppCompatActivity() {
 
         screenTitle = findViewById(R.id.screenTitle)
         clothingImagePreview = findViewById(R.id.clothingImagePreview)
+        photoPlaceholder = findViewById(R.id.photoPlaceholder)
+
         nameInput = findViewById(R.id.nameInput)
         coloursInput = findViewById(R.id.coloursInput)
+
         categorySpinner = findViewById(R.id.categorySpinner)
         typeSpinner = findViewById(R.id.typeSpinner)
         patternSpinner = findViewById(R.id.patternSpinner)
         warmthSpinner = findViewById(R.id.warmthSpinner)
+
         availableCheckbox = findViewById(R.id.availableCheckbox)
+
         takePhotoButton = findViewById(R.id.takePhotoButton)
         saveButton = findViewById(R.id.saveButton)
 
-        setupSpinner(categorySpinner, ClothingCategory.values().map { it.name })
-        setupSpinner(typeSpinner, ClothingType.values().map { it.name })
-        setupSpinner(patternSpinner, ClothingPattern.values().map { it.name })
-        setupSpinner(warmthSpinner, WarmthLevel.values().map { it.name })
+        // Initial photo placeholder state.
+        clothingImagePreview.visibility = ImageView.GONE
+        photoPlaceholder.visibility = LinearLayout.VISIBLE
 
-        takePhotoButton.setOnClickListener { takePhoto() }
-        saveButton.setOnClickListener { saveClothing() }
+        setupSpinner(
+            categorySpinner,
+            ClothingCategory.values().map { it.name }
+        )
 
-        val clothingItemId = intent.getStringExtra("clothing_item_id")
+        setupSpinner(
+            typeSpinner,
+            ClothingType.values().map { it.name }
+        )
+
+        setupSpinner(
+            patternSpinner,
+            ClothingPattern.values().map { it.name }
+        )
+
+        setupSpinner(
+            warmthSpinner,
+            WarmthLevel.values().map { it.name }
+        )
+
+        takePhotoButton.setOnClickListener {
+            takePhoto()
+        }
+
+        saveButton.setOnClickListener {
+            saveClothing()
+        }
+
+        val clothingItemId =
+            intent.getStringExtra("clothing_item_id")
 
         if (clothingItemId != null) {
             loadItemForEditing(clothingItemId)
@@ -110,7 +162,9 @@ class CreatorActivity : AppCompatActivity() {
     }
 
     private fun loadItemForEditing(itemId: String) {
+
         lifecycleScope.launch {
+
             try {
                 val item = withContext(Dispatchers.IO) {
                     ClothingRepositoryProvider
@@ -148,17 +202,26 @@ class CreatorActivity : AppCompatActivity() {
                 val imageFile = File(item.imageUri)
 
                 if (imageFile.exists()) {
+
                     currentPhotoFile = imageFile
 
-                    val bitmap = BitmapFactory.decodeFile(imageFile.absolutePath)
+                    val bitmap = withContext(Dispatchers.IO) {
+                        ImageUtils.decodeClothingImage(
+                            file = imageFile,
+                            requiredWidth = 1200,
+                            requiredHeight = 1200
+                        )
+                    }
 
                     if (bitmap != null) {
                         clothingImagePreview.setImageBitmap(bitmap)
                         clothingImagePreview.visibility = ImageView.VISIBLE
+                        photoPlaceholder.visibility = LinearLayout.GONE
                     }
                 }
 
             } catch (e: Exception) {
+
                 Toast.makeText(
                     this@CreatorActivity,
                     "Could not load clothing: ${e.localizedMessage}",
@@ -174,6 +237,7 @@ class CreatorActivity : AppCompatActivity() {
         spinner: Spinner,
         options: List<String>
     ) {
+
         val adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
@@ -188,11 +252,14 @@ class CreatorActivity : AppCompatActivity() {
     }
 
     private fun takePhoto() {
+
         try {
             val imageDirectory = File(filesDir, "clothing_images")
 
             if (!imageDirectory.exists() && !imageDirectory.mkdirs()) {
-                throw IllegalStateException("Could not create photo directory")
+                throw IllegalStateException(
+                    "Could not create photo directory"
+                )
             }
 
             currentPhotoFile = File(
@@ -209,6 +276,7 @@ class CreatorActivity : AppCompatActivity() {
             cameraLauncher.launch(photoUri)
 
         } catch (e: Exception) {
+
             Toast.makeText(
                 this,
                 "Could not open the camera: ${e.localizedMessage}",
@@ -220,6 +288,7 @@ class CreatorActivity : AppCompatActivity() {
     private fun recognizeClothing(
         bitmap: android.graphics.Bitmap
     ) {
+
         takePhotoButton.isEnabled = false
         saveButton.isEnabled = false
 
@@ -230,6 +299,7 @@ class CreatorActivity : AppCompatActivity() {
         ).show()
 
         lifecycleScope.launch {
+
             try {
                 val result = ClothingRecognizer().recognize(bitmap)
 
@@ -243,8 +313,12 @@ class CreatorActivity : AppCompatActivity() {
                 ).show()
 
             } catch (e: Throwable) {
-                // Print the full error to Logcat so we can see exactly what went wrong
-                android.util.Log.e("ClaudeTest", "Recognition failed", e)
+
+                android.util.Log.e(
+                    "ClaudeTest",
+                    "Recognition failed",
+                    e
+                )
 
                 Toast.makeText(
                     this@CreatorActivity,
@@ -253,6 +327,7 @@ class CreatorActivity : AppCompatActivity() {
                             ". You can enter the details manually.",
                     Toast.LENGTH_LONG
                 ).show()
+
             } finally {
                 takePhotoButton.isEnabled = true
                 saveButton.isEnabled = true
@@ -261,6 +336,7 @@ class CreatorActivity : AppCompatActivity() {
     }
 
     private fun fillForm(item: RecognizedClothing) {
+
         nameInput.setText(item.name)
         coloursInput.setText(item.colours.joinToString(", "))
 
@@ -271,6 +347,7 @@ class CreatorActivity : AppCompatActivity() {
     }
 
     private fun saveClothing() {
+
         val name = nameInput.text.toString().trim()
         val photoFile = currentPhotoFile
         val oldItem = existingItem
@@ -280,12 +357,16 @@ class CreatorActivity : AppCompatActivity() {
             return
         }
 
-        if (oldItem == null && (photoFile == null || !photoFile.exists())) {
+        if (
+            oldItem == null &&
+            (photoFile == null || !photoFile.exists())
+        ) {
             Toast.makeText(
                 this,
                 "Please take a photo before saving.",
                 Toast.LENGTH_SHORT
             ).show()
+
             return
         }
 
@@ -296,27 +377,40 @@ class CreatorActivity : AppCompatActivity() {
 
         val item = ClothingItem(
             id = oldItem?.id ?: UUID.randomUUID().toString(),
+
             name = name,
+
             category = ClothingCategory.valueOf(
                 categorySpinner.selectedItem.toString()
             ),
+
             type = ClothingType.valueOf(
                 typeSpinner.selectedItem.toString()
             ),
+
             colours = colours,
+
             pattern = ClothingPattern.valueOf(
                 patternSpinner.selectedItem.toString()
             ),
+
             warmth = WarmthLevel.valueOf(
                 warmthSpinner.selectedItem.toString()
             ),
-            imageUri = photoFile?.absolutePath ?: oldItem!!.imageUri,
+
+            imageUri = if (photoFile != null && photoFile.exists()) {
+                photoFile.absolutePath
+            } else {
+                oldItem!!.imageUri
+            },
+
             isAvailable = availableCheckbox.isChecked
         )
 
         saveButton.isEnabled = false
 
         lifecycleScope.launch {
+
             try {
                 withContext(Dispatchers.IO) {
                     ClothingRepositoryProvider
@@ -324,14 +418,18 @@ class CreatorActivity : AppCompatActivity() {
                         .insert(item)
                 }
 
-                // Delete the old picture if we replaced it
-                if (oldItem != null &&
+                if (
+                    oldItem != null &&
                     oldItem.imageUri != item.imageUri
                 ) {
                     withContext(Dispatchers.IO) {
+
                         val oldImageFile = File(oldItem.imageUri)
 
-                        if (oldImageFile.exists() && !oldImageFile.delete()) {
+                        if (
+                            oldImageFile.exists() &&
+                            !oldImageFile.delete()
+                        ) {
                             android.util.Log.w(
                                 "CreatorActivity",
                                 "Could not delete old image: ${oldItem.imageUri}"
@@ -355,12 +453,14 @@ class CreatorActivity : AppCompatActivity() {
                 finish()
 
             } catch (e: Exception) {
+
                 Toast.makeText(
                     this@CreatorActivity,
                     "Could not save clothing: " +
                             (e.localizedMessage ?: "Unknown error"),
                     Toast.LENGTH_LONG
                 ).show()
+
             } finally {
                 saveButton.isEnabled = true
             }
