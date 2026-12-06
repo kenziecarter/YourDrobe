@@ -12,7 +12,7 @@ interface WeatherApiService {
             "temperature_2m,weather_code",
         @Query("daily") daily: String =
             "temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max",
-        @Query("timezone") timezone: String = "America/Moncton",
+        @Query("timezone") timezone: String = "auto",
         @Query("forecast_days") forecastDays: Int = 1
     ): WeatherResponse
 }
