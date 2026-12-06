@@ -20,16 +20,7 @@ YourDrobe is designed to include the following features:
 
 ## Development Progress
 
-The following components have been implemented or started:
-
-- Initial Android application setup using Kotlin and XML.
-- Basic application navigation, including login, home, wardrobe, outfit planning, outfit creator, and settings screens.
-- Data models for clothing items, clothing categories, and outfits.
-- Integration with the Open-Meteo weather API using Retrofit and Kotlin Coroutines.
-- Initial AI-based clothing image recognition functionality.
-- Preliminary user interface designs and low-fidelity prototypes.
-
-Development is ongoing, with a focus on completing wardrobe management, outfit creation, personalized recommendations, and improving the overall user interface.
+Completed app - ready for submission
 
 ## Technologies Used
 
