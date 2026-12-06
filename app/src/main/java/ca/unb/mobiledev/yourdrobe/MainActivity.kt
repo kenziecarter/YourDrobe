@@ -32,11 +32,32 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.coroutines.resume
+import android.view.View
+import android.widget.LinearLayout
+import ca.unb.mobiledev.yourdrobe.data.ClothingRepositoryProvider
+import ca.unb.mobiledev.yourdrobe.domain.recommendation.OutfitRecommendationEngine
+import ca.unb.mobiledev.yourdrobe.model.Outfit
+import android.view.Gravity
+import android.widget.ImageView
+import android.graphics.Typeface
+import ca.unb.mobiledev.yourdrobe.model.ClothingItem
+import ca.unb.mobiledev.yourdrobe.utils.ImageUtils
+import java.io.File
+import ca.unb.mobiledev.yourdrobe.ui.outfits.outfitcreator.OutfitCreatorActivity
+import kotlinx.coroutines.Job
+import ca.unb.mobiledev.yourdrobe.data.weather.WeatherProvider
 
 class MainActivity : AppCompatActivity() {
 
     private val weatherRepository = WeatherRepository()
     private lateinit var weatherText: TextView
+    private val recommendationEngine = OutfitRecommendationEngine()
+
+    private lateinit var recommendedOutfitContainer: LinearLayout
+    private lateinit var outfitPlaceholder: TextView
+
+    private var recommendedOutfit: Outfit? = null
+    private var recommendationJob: Job? = null
 
     //Handles the answer from systems permission request
     private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -51,6 +72,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+        recommendedOutfitContainer = findViewById(R.id.recommendedOutfitContainer)
+
+        outfitPlaceholder = findViewById(R.id.outfitPlaceholder)
 
         weatherText = findViewById(R.id.weatherText)
 
@@ -88,6 +112,61 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadRecommendedOutfit()
+    }
+
+    private fun loadRecommendedOutfit() {
+        recommendationJob?.cancel()
+
+        recommendationJob = lifecycleScope.launch {
+            try {
+                outfitPlaceholder.text = "Finding outfit inspiration..."
+                outfitPlaceholder.visibility = View.VISIBLE
+                recommendedOutfitContainer.visibility = View.GONE
+
+                val wardrobe = withContext(Dispatchers.IO) {
+                    ClothingRepositoryProvider
+                        .getRepository(applicationContext)
+                        .getAll()
+                }
+
+                val temperature = WeatherProvider.currentTemperature
+
+                val recommendations = withContext(Dispatchers.Default) {
+                    recommendationEngine.generateOutfits(
+                        wardrobe,
+                        temperature
+                    )
+                }
+
+                val outfit = recommendations.firstOrNull()?.outfit
+                recommendedOutfit = outfit
+
+                if (outfit == null) {
+                    recommendedOutfitContainer.removeAllViews()
+
+                    outfitPlaceholder.text =
+                        if (!recommendationEngine.hasRequiredClothing(wardrobe)) {
+                            "Add an available top, bottom, and pair of shoes to receive outfit recommendations."
+                        } else {
+                            "No matching outfits found. Try adding more clothing combinations."
+                        }
+                } else {
+                    displayRecommendedOutfit(outfit)
+                }
+
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                recommendedOutfit = null
+                outfitPlaceholder.text = "Unable to load outfit inspiration."
+                Log.e("MainActivity", "Could not load recommendation", e)
+            }
+        }
     }
 
     //True if user has granted location permission
@@ -165,6 +244,9 @@ class MainActivity : AppCompatActivity() {
                     latitude = location.latitude,
                     longitude = location.longitude
                 )
+                WeatherProvider.updateTemperature(
+                    weather.currentTemperature.toDouble()
+                )
 
                 weatherText.text = getString(
                     R.string.weather_display,
@@ -179,9 +261,15 @@ class MainActivity : AppCompatActivity() {
                 Log.d("WeatherAPI", "Location: ${location.name} (${location.latitude}, ${location.longitude})")
                 Log.d("WeatherAPI", "Current temperature: ${weather.currentTemperature}")
                 Log.d("WeatherAPI", "Condition: ${weather.condition}")
+
+                loadRecommendedOutfit()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("WeatherAPI", "Failed to retrieve weather", e)
                 weatherText.setText(R.string.weather_unavailable)
+                WeatherProvider.updateTemperature(null)
+                loadRecommendedOutfit()
             }
         }
     }
@@ -193,5 +281,101 @@ class MainActivity : AppCompatActivity() {
             latitude = 45.9636,
             longitude = -66.6431
         )
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun createClothingPreview(item: ClothingItem): View {
+
+        val clothingColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                marginStart = dp(4)
+                marginEnd = dp(4)
+            }
+        }
+
+        val clothingImage = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(110)
+            )
+
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = item.name
+            setBackgroundColor(getColor(R.color.background))
+            setImageResource(android.R.drawable.ic_menu_gallery)
+        }
+
+        val clothingCategory = TextView(this).apply {
+            text = item.category.displayName
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(getColor(R.color.text_secondary))
+            setPadding(dp(2), dp(8), dp(2), dp(3))
+        }
+
+        val clothingName = TextView(this).apply {
+            text = item.name
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(getColor(R.color.text_primary))
+            setTypeface(null, Typeface.BOLD)
+            maxLines = 2
+            minHeight = dp(36)
+        }
+
+        loadClothingImage(item, clothingImage)
+
+        clothingColumn.addView(clothingImage)
+        clothingColumn.addView(clothingCategory)
+        clothingColumn.addView(clothingName)
+
+        return clothingColumn
+    }
+
+    private fun loadClothingImage(
+        item: ClothingItem,
+        imageView: ImageView
+    ) {
+        val imageFile = File(item.imageUri)
+
+        if (!imageFile.exists()) return
+
+        lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                ImageUtils.decodeClothingImage(
+                    file = imageFile,
+                    requiredWidth = dp(110),
+                    requiredHeight = dp(110)
+                )
+            }
+
+            if (bitmap != null && !isDestroyed) {
+                imageView.setImageBitmap(bitmap)
+            }
+        }
+    }
+
+    private fun displayRecommendedOutfit(outfit: Outfit) {
+
+        recommendedOutfitContainer.removeAllViews()
+
+        for (item in outfit.items) {
+            recommendedOutfitContainer.addView(
+                createClothingPreview(item)
+            )
+        }
+
+        outfitPlaceholder.visibility = View.GONE
+        recommendedOutfitContainer.visibility = View.VISIBLE
     }
 }

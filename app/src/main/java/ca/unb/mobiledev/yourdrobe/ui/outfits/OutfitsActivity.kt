@@ -37,6 +37,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import ca.unb.mobiledev.yourdrobe.data.weather.WeatherProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Job
 
 class OutfitsActivity : AppCompatActivity() {
 
@@ -47,6 +51,8 @@ class OutfitsActivity : AppCompatActivity() {
     private lateinit var emptyRecommendationsMessage: TextView
     private lateinit var loadingMessage: TextView
     private lateinit var refreshButton: MaterialButton
+
+    private var recommendationJob: Job? = null
 
     private val recommendationEngine = OutfitRecommendationEngine()
 
@@ -112,7 +118,13 @@ class OutfitsActivity : AppCompatActivity() {
             loadRecommendations()
         }
 
-        loadRecommendations()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                WeatherProvider.temperature.collect {
+                    loadRecommendations()
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -334,6 +346,7 @@ class OutfitsActivity : AppCompatActivity() {
 
     private fun loadRecommendations() {
 
+        recommendationJob?.cancel()
         refreshButton.isEnabled = false
         refreshButton.text = "Refreshing..."
 
@@ -341,20 +354,27 @@ class OutfitsActivity : AppCompatActivity() {
         emptyRecommendationsMessage.visibility = View.GONE
         recommendationsContainer.visibility = View.GONE
 
-        lifecycleScope.launch {
+        recommendationJob = lifecycleScope.launch {
             try {
-                val recommendations = withContext(Dispatchers.IO) {
-                    val wardrobe = ClothingRepositoryProvider
+                val wardrobe = withContext(Dispatchers.IO) {
+                    ClothingRepositoryProvider
                         .getRepository(applicationContext)
                         .getAll()
+                }
 
-                    recommendationEngine.generateOutfits(wardrobe)
+                val temperature = WeatherProvider.currentTemperature
+
+                val recommendations = withContext(Dispatchers.Default) {
+                    recommendationEngine.generateOutfits(
+                        wardrobe,
+                        temperature
+                    )
                 }
 
                 recommendationsContainer.removeAllViews()
 
                 if (recommendations.isEmpty()) {
-                    showEmptyRecommendationMessage()
+                    showEmptyRecommendationMessage(wardrobe)
                 } else {
                     emptyRecommendationsMessage.visibility = View.GONE
                     recommendationsContainer.visibility = View.VISIBLE
@@ -369,6 +389,8 @@ class OutfitsActivity : AppCompatActivity() {
                     }
                 }
 
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 emptyRecommendationsMessage.text =
                     "Unable to generate outfit recommendations. " +
@@ -385,12 +407,17 @@ class OutfitsActivity : AppCompatActivity() {
         }
     }
 
-    private fun showEmptyRecommendationMessage() {
+    private fun showEmptyRecommendationMessage(
+        wardrobe: List<ClothingItem>
+    ) {
         emptyRecommendationsMessage.text =
-            "Your wardrobe needs a few more items before we can " +
-                    "create outfit recommendations.\n\n" +
-                    "Add at least one available top, one bottom, and one " +
-                    "pair of shoes to get started."
+            if (!recommendationEngine.hasRequiredClothing(wardrobe)) {
+                "Add at least one available top, one bottom, " +
+                        "and one pair of shoes to get started."
+            } else {
+                "No matching outfits found with your available clothing. " +
+                        "Try adding more clothing combinations."
+            }
 
         emptyRecommendationsMessage.visibility = View.VISIBLE
         recommendationsContainer.visibility = View.GONE
@@ -466,9 +493,7 @@ class OutfitsActivity : AppCompatActivity() {
             }
         }
 
-        val clothingLabels = listOf("Top", "Bottom", "Shoes")
-
-        recommendation.outfit.items.forEachIndexed { index, item ->
+        recommendation.outfit.items.forEach { item ->
 
             val clothingColumn = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -499,7 +524,7 @@ class OutfitsActivity : AppCompatActivity() {
             loadClothingImage(item, clothingImage)
 
             val clothingLabel = TextView(this).apply {
-                text = clothingLabels.getOrElse(index) { "Item" }
+                text = item.category.displayName
                 textSize = 12f
                 setTextColor(textSecondaryColor)
                 setPadding(dp(2), dp(8), dp(2), dp(3))
@@ -523,6 +548,41 @@ class OutfitsActivity : AppCompatActivity() {
         }
 
         cardContent.addView(clothingRow)
+        val saveButton = MaterialButton(this).apply {
+            text = "Save Outfit"
+            isAllCaps = false
+            textSize = 14f
+
+            setTextColor(android.graphics.Color.WHITE)
+
+            backgroundTintList =
+                android.content.res.ColorStateList.valueOf(primaryColor)
+
+            cornerRadius = dp(12)
+
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+            }
+        }
+
+        saveButton.setOnClickListener {
+            val intent = Intent(
+                this,
+                OutfitCreatorActivity::class.java
+            )
+
+            intent.putStringArrayListExtra(
+                "selected_clothing_ids",
+                ArrayList(recommendation.outfit.items.map { it.id })
+            )
+
+            startActivity(intent)
+        }
+
+        cardContent.addView(saveButton)
         card.addView(cardContent)
 
         return card

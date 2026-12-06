@@ -121,13 +121,21 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
+                    <LinearLayout
+                        android:id="@+id/recommendedOutfitContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="top"
+                        android:visibility="gone" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/viewOutfitButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:minHeight="52dp"
-                        android:text="View Outfit Details"
+                        android:text="View Outfit Recommendations"
                         android:textSize="14sp"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
